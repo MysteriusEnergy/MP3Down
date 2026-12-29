@@ -5,17 +5,27 @@ import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from threading import Lock
+from threading import Event, Lock
 from time import monotonic
 from urllib.parse import parse_qs, urlsplit
 import winreg
 
 ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT / ".deps"))
+if not getattr(sys, "frozen", False):
+    sys.path.insert(0, str(ROOT / ".deps"))
 import imageio_ffmpeg
 import webview
 import yt_dlp
-from yt_dlp.utils import sanitize_filename
+from yt_dlp.utils import DownloadCancelled, sanitize_filename
+
+
+def client_options():
+    node = ROOT / "node.exe"
+    return {
+        "quiet": True, "no_warnings": True, "noplaylist": True,
+        "socket_timeout": 12, "retries": 2,
+        "js_runtimes": {"node": {"path": str(node) if node.exists() else shutil.which("node")}},
+    }
 
 
 def downloads():
@@ -45,12 +55,20 @@ def video_url(text):
     return "https://www.youtube.com/watch?v=" + code
 
 
-def convert(source, title, destination):
+def convert(source, title, destination, cancelled):
     output = source.parent / "result.mp3"
-    subprocess.run([
+    with subprocess.Popen([
         imageio_ffmpeg.get_ffmpeg_exe(), "-nostdin", "-v", "error", "-i", str(source),
         "-vn", "-codec:a", "libmp3lame", "-q:a", "2", "-metadata", f"title={title}", str(output)
-    ], check=True, creationflags=subprocess.CREATE_NO_WINDOW)
+    ], creationflags=subprocess.CREATE_NO_WINDOW) as process:
+        while process.poll() is None:
+            if cancelled.wait(0.1):
+                process.kill()
+                raise DownloadCancelled()
+        if process.returncode:
+            raise subprocess.CalledProcessError(process.returncode, process.args)
+    if cancelled.is_set():
+        raise DownloadCancelled()
     stem = sanitize_filename(title, is_id=False)[:110].strip(" .") or "Audio"
     if os.path.isreserved(stem):
         stem = "_" + stem
@@ -68,6 +86,30 @@ class App:
     def __init__(self):
         self._lock = Lock()
         self._folder = downloads()
+        self._cancelled = Event()
+        self._saved_folder = None
+
+    def preview(self, text):
+        try:
+            url = video_url(text)
+            with yt_dlp.YoutubeDL({**client_options(), "ignore_no_formats_error": True,
+                                    "extractor_retries": 0, "socket_timeout": 6}) as client:
+                info = client.extract_info(url, download=False)
+            return {"id": url[-11:], "title": info["title"],
+                    "duration": info.get("duration_string") or ""}
+        except (ValueError, yt_dlp.utils.YoutubeDLError, OSError):
+            return None
+
+    def cancel(self):
+        self._cancelled.set()
+
+    def open_folder(self):
+        if self._saved_folder and self._saved_folder.is_dir():
+            os.startfile(self._saved_folder)
+
+    def _check_cancelled(self, *_args, **_kwargs):
+        if self._cancelled.is_set():
+            raise DownloadCancelled()
 
     def download(self, text):
         try:
@@ -76,10 +118,12 @@ class App:
             return {"error": "Pega el enlace de un video de YouTube."}
         if not self._lock.acquire(False):
             return {"error": "Ya hay una descarga en curso."}
+        self._cancelled.clear()
         last = 0
 
         def progress(data):
             nonlocal last
+            self._check_cancelled()
             now = monotonic()
             if data["status"] != "downloading" or now - last < 0.4:
                 return
@@ -97,27 +141,37 @@ class App:
                 return {"cancelled": True}
             folder = self._folder = Path(selected[0])
             window.evaluate_js("preparing()")
+            live_filter = yt_dlp.utils.match_filter_func("!is_live")
+
+            def check_video(info, *, incomplete=False):
+                self._check_cancelled()
+                return live_filter(info, incomplete=incomplete)
+
             with TemporaryDirectory(dir=folder) as tmp:
                 options = {
+                    **client_options(),
                     "format": "bestaudio[protocol=https]/bestaudio/best[height<=360]/best",
-                    "noplaylist": True,
                     "concurrent_fragment_downloads": 4,
                     "noprogress": True,
                     "outtmpl": str(Path(tmp).joinpath("audio")).replace("%", "%%") + ".%(ext)s",
-                    "quiet": True, "no_warnings": True, "progress_hooks": [progress],
-                    "socket_timeout": 20, "retries": 2,
-                    "js_runtimes": {"node": {"path": shutil.which("node")}},
-                    "match_filter": yt_dlp.utils.match_filter_func("!is_live"),
+                    "progress_hooks": [progress],
+                    "match_filter": check_video,
                 }
                 with yt_dlp.YoutubeDL(options) as client:
                     info = client.extract_info(url, download=True)
+                    self._check_cancelled()
                     source = Path(client.prepare_filename(info))
                 if not source.is_file():
                     return {"error": "El video no está disponible o sigue en directo."}
                 window.evaluate_js("progress(100)")
-                result = convert(source, info["title"], folder)
+                result = convert(source, info["title"], folder, self._cancelled)
+                self._saved_folder = folder
                 return {"file": result.name, "folder": str(folder)}
+        except DownloadCancelled:
+            return {"cancelled": True}
         except yt_dlp.utils.DownloadError as exc:
+            if self._cancelled.is_set():
+                return {"cancelled": True}
             if "sign in" in str(exc).lower():
                 return {"error": "YouTube pide iniciar sesión para este enlace."}
             return {"error": "No se pudo descargar. Revisa el enlace y tu conexión."}
@@ -131,7 +185,7 @@ class App:
 
 if __name__ == "__main__":
     window = webview.create_window(
-        "MP3Down", html=(ROOT / "index.html").read_text(encoding="utf-8"),
+        "MP3Down 2.0", html=(ROOT / "index.html").read_text(encoding="utf-8"),
         js_api=App(), width=650, height=685, min_size=(420, 520),
         background_color="#101113",
     )

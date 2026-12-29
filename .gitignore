@@ -1,3 +1,27 @@
+# Python y dependencias
 .deps/
+.venv/
+venv/
 __pycache__/
+*.py[cod]
+.pytest_cache/
+
+# PyInstaller
+build/
+dist/
+*.spec
+
+# Configuración y archivos locales
 *.lnk
+*.log
+.env
+.env.*
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+
+# Descargas
+*.mp3
+*.part
+*.ytdl
