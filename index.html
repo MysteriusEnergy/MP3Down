@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <meta charset="utf-8">
-<title>MP3Down 2.0</title>
+<title>MP3Down 2.0.1</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at 50% 25%,#292e2a,transparent 56%),#101113;color:#f6f7f4;font:15px "Segoe UI",sans-serif;display:grid;place-items:center;min-height:100vh}
@@ -157,8 +157,9 @@ $('form').onsubmit=async e=>{
     if(result.cancelled)message.textContent='Descarga cancelada'
     else if(result.error)message.textContent=result.error
     else{
-      message.textContent=`Guardado · ${result.file}`
-      message.title=result.folder
+      const [prep,transfer,conversion]=result.times.map(t=>t.toFixed(1)+' s')
+      message.textContent=`Guardado · Inicio ${prep} · Descarga ${transfer} · MP3 ${conversion}`
+      message.title=`${result.folder}\\${result.file}`
       input.select()
       openFolder.hidden=false
     }

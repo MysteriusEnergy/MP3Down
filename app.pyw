@@ -16,14 +16,14 @@ if not getattr(sys, "frozen", False):
 import imageio_ffmpeg
 import webview
 import yt_dlp
-from yt_dlp.utils import DownloadCancelled, sanitize_filename
+from yt_dlp.utils import DownloadCancelled, formatSeconds, sanitize_filename
 
 
 def client_options():
     node = ROOT / "node.exe"
     return {
         "quiet": True, "no_warnings": True, "noplaylist": True,
-        "socket_timeout": 12, "retries": 2,
+        "socket_timeout": 20, "retries": 2,
         "js_runtimes": {"node": {"path": str(node) if node.exists() else shutil.which("node")}},
     }
 
@@ -88,15 +88,45 @@ class App:
         self._folder = downloads()
         self._cancelled = Event()
         self._saved_folder = None
+        self._metadata_lock = Lock()
+        self._metadata_url = None
+        self._expires = 0
+        self._pending_info = None
+        self._summary = None
+
+    def _metadata(self, url, client=None):
+        # A preview may still be loading when the folder dialog closes.
+        while not self._metadata_lock.acquire(timeout=0.1):
+            if client is not None:
+                self._check_cancelled()
+        try:
+            if client is not None:
+                self._check_cancelled()
+            fresh = self._metadata_url == url and monotonic() < self._expires
+            if not fresh or (client is not None and self._pending_info is None):
+                if client is None:
+                    with yt_dlp.YoutubeDL({**client_options(), "extractor_retries": 0}) as preview:
+                        info = preview.extract_info(url, download=False, process=False)
+                else:
+                    info = client.extract_info(url, download=False, process=False)
+                if not info or info.get("_type", "video") != "video":
+                    raise yt_dlp.utils.DownloadError("Video no disponible")
+                self._summary = {"id": url[-11:], "title": info.get("title") or "",
+                                 "duration": formatSeconds(info["duration"]) if info.get("duration") else ""}
+                self._metadata_url = url
+                self._expires = monotonic() + 120
+                self._pending_info = info
+            if client is None:
+                return self._summary
+            # process_ie_result mutates the extractor result. Only hand it out once.
+            info, self._pending_info = self._pending_info, None
+            return info
+        finally:
+            self._metadata_lock.release()
 
     def preview(self, text):
         try:
-            url = video_url(text)
-            with yt_dlp.YoutubeDL({**client_options(), "ignore_no_formats_error": True,
-                                    "extractor_retries": 0, "socket_timeout": 6}) as client:
-                info = client.extract_info(url, download=False)
-            return {"id": url[-11:], "title": info["title"],
-                    "duration": info.get("duration_string") or ""}
+            return self._metadata(video_url(text))
         except (ValueError, yt_dlp.utils.YoutubeDLError, OSError):
             return None
 
@@ -120,11 +150,14 @@ class App:
             return {"error": "Ya hay una descarga en curso."}
         self._cancelled.clear()
         last = 0
+        first_byte = None
 
         def progress(data):
-            nonlocal last
+            nonlocal last, first_byte
             self._check_cancelled()
             now = monotonic()
+            if first_byte is None and data.get("downloaded_bytes"):
+                first_byte = now
             if data["status"] != "downloading" or now - last < 0.4:
                 return
             last = now
@@ -140,6 +173,7 @@ class App:
             if not selected:
                 return {"cancelled": True}
             folder = self._folder = Path(selected[0])
+            started = monotonic()
             window.evaluate_js("preparing()")
             live_filter = yt_dlp.utils.match_filter_func("!is_live")
 
@@ -158,15 +192,20 @@ class App:
                     "match_filter": check_video,
                 }
                 with yt_dlp.YoutubeDL(options) as client:
-                    info = client.extract_info(url, download=True)
+                    raw = self._metadata(url, client)
+                    self._check_cancelled()
+                    info = client.process_ie_result(raw, download=True)
                     self._check_cancelled()
                     source = Path(client.prepare_filename(info))
                 if not source.is_file():
                     return {"error": "El video no está disponible o sigue en directo."}
+                received = monotonic()
                 window.evaluate_js("progress(100)")
                 result = convert(source, info["title"], folder, self._cancelled)
                 self._saved_folder = folder
-                return {"file": result.name, "folder": str(folder)}
+                transfer = first_byte or received
+                return {"file": result.name, "folder": str(folder),
+                        "times": [transfer - started, received - transfer, monotonic() - received]}
         except DownloadCancelled:
             return {"cancelled": True}
         except yt_dlp.utils.DownloadError as exc:
@@ -185,7 +224,7 @@ class App:
 
 if __name__ == "__main__":
     window = webview.create_window(
-        "MP3Down 2.0", html=(ROOT / "index.html").read_text(encoding="utf-8"),
+        "MP3Down 2.0.1", html=(ROOT / "index.html").read_text(encoding="utf-8"),
         js_api=App(), width=650, height=685, min_size=(420, 520),
         background_color="#101113",
     )

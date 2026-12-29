@@ -1,8 +1,14 @@
-# MP3Down 2.0
+# MP3Down 2.0.1
 
 Aplicación de escritorio para Windows x64 que convierte a MP3 el audio de un video de YouTube propio o con descarga autorizada.
 
-## Novedades de la versión 2.0
+## Novedades de la versión 2.0.1
+
+- La descarga reutiliza los metadatos de la vista previa del mismo video durante dos minutos, incluso si la consulta sigue en curso al elegir la carpeta.
+- Se recupera el tiempo de espera de red de 20 segundos.
+- Al guardar, **Inicio** mide desde la elección de carpeta hasta el primer bloque de audio, **Descarga** mide el resto de la transferencia y **MP3** mide la conversión y guardado. Pasa el cursor por el resumen para consultar la ruta del archivo.
+
+## Funciones de la versión 2.0
 
 - Vista previa con título y duración, y portada en el centro del vinilo 3D.
 - Progreso circular, velocidad de transferencia y tiempo estimado cuando están disponibles.
@@ -40,4 +46,4 @@ La prueba usa un servidor local y audio silencioso generado en una carpeta tempo
 
 ## Publicar una versión
 
-En GitHub, crea una publicación en **Releases** para la etiqueta `v2.0.0` y adjunta `dist\MP3Down.exe`. La carpeta `dist` está excluida del repositorio.
+En GitHub, crea una publicación en **Releases** para la etiqueta `v2.0.1` y adjunta `dist\MP3Down.exe`. La carpeta `dist` está excluida del repositorio.
