@@ -1,49 +1,40 @@
-# MP3Down 2.0.1
+# MP3Down para Windows
 
-Aplicación de escritorio para Windows x64 que convierte a MP3 el audio de un video de YouTube propio o con descarga autorizada.
+Guarda en MP3 el audio de tus videos de YouTube o de videos que tengas permiso para descargar. Pega el enlace, elige la carpeta y sigue el progreso en el vinilo 3D.
 
-## Novedades de la versión 2.0.1
+**[⬇ Descargar MP3Down.exe para Windows de 64 bits](https://github.com/MysteriusEnergy/MP3Down/releases/latest/download/MP3Down.exe)** · [Ver versiones](https://github.com/MysteriusEnergy/MP3Down/releases)
 
-- La descarga reutiliza los metadatos de la vista previa del mismo video durante dos minutos, incluso si la consulta sigue en curso al elegir la carpeta.
-- Se recupera el tiempo de espera de red de 20 segundos.
-- Al guardar, **Inicio** mide desde la elección de carpeta hasta el primer bloque de audio, **Descarga** mide el resto de la transferencia y **MP3** mide la conversión y guardado. Pasa el cursor por el resumen para consultar la ruta del archivo.
+No necesitas instalar la aplicación. Descarga `MP3Down.exe` y ábrelo con doble clic.
 
-## Funciones de la versión 2.0
+## Cómo descargar un MP3
 
-- Vista previa con título y duración, y portada en el centro del vinilo 3D.
-- Progreso circular, velocidad de transferencia y tiempo estimado cuando están disponibles.
-- Botones para cancelar y abrir la carpeta de destino.
-- Ejecutable independiente con icono propio.
+1. **Pega el enlace** de un video de YouTube. Verás el título, la duración y la portada cuando estén disponibles.
+2. Pulsa **Descargar MP3** y elige dónde guardar el archivo.
+3. Sigue el progreso en el aro del vinilo. Debajo verás la velocidad y el tiempo restante estimado.
+4. Cuando termine la conversión, pulsa **Abrir carpeta** para encontrar tu MP3.
 
-## Uso
+Puedes pulsar **Cancelar** durante la descarga o la conversión. MP3Down eliminará los archivos temporales.
 
-1. Abre `MP3Down.exe` y pega el enlace de un video.
-2. Pulsa **Descargar MP3** y elige una carpeta.
-3. Sigue el avance en el vinilo. Al terminar, pulsa **Abrir carpeta**.
+## Requisitos
 
-La vista previa consulta los metadatos y la portada de YouTube al pegar el enlace. Si la portada no está disponible, puedes continuar con la descarga. Se procesa un video a la vez; las listas y los directos activos no son compatibles. La aplicación recuerda la última carpeta durante la sesión.
+- Windows 10 u 11 de 64 bits.
+- Conexión a Internet.
+- [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), que suele venir instalado con Windows.
 
-El botón **Cancelar** detiene la descarga o la conversión y elimina los archivos temporales. Si hay una solicitud de red en curso, puede tardar hasta que responda. Los archivos existentes se conservan con nombres numerados.
+## Preguntas frecuentes
 
-## Ejecutar desde el código
+**¿Dónde quedó mi archivo?**
 
-Requisitos: Windows 10/11 x64 con WebView2 Runtime, Python 3.13 y Node.js 22 o superior en `PATH`.
+En la carpeta que elegiste. Al terminar, pasa el cursor sobre el resumen de tiempos para ver la ruta completa. Mientras la aplicación siga abierta, te sugerirá esa carpeta para la siguiente descarga.
 
-```powershell
-python -m pip install --target .deps -r requirements.txt
-python app.pyw
-```
+**¿Qué pasa si ya existe un archivo con el mismo nombre?**
 
-## Prueba local y compilación
+Se conserva el original y se añade un número al nuevo archivo, por ejemplo, `Mi audio (1).mp3`.
 
-```powershell
-python -m unittest -v test_app
-python -m pip install pyinstaller==6.22.3
-powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
-```
+**¿Puedo continuar si no aparece la portada?**
 
-La prueba usa un servidor local y audio silencioso generado en una carpeta temporal. El ejecutable `dist\MP3Down.exe` incluye Python, Node.js y FFmpeg. El equipo de destino requiere WebView2. El ejecutable se distribuye por separado del código fuente.
+Sí. Puedes pulsar **Descargar MP3** aunque no se muestre la portada.
 
-## Publicar una versión
+**¿Puedo descargar una lista completa o un directo?**
 
-En GitHub, crea una publicación en **Releases** para la etiqueta `v2.0.1` y adjunta `dist\MP3Down.exe`. La carpeta `dist` está excluida del repositorio.
+MP3Down procesa un video a la vez. Si el enlace pertenece a una lista, solo descargará el video seleccionado. Los directos que siguen en emisión no son compatibles.
