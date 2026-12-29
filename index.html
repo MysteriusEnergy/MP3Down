@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>MP3Down</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 25%,#292e2a,transparent 56%),#101113;color:#f6f7f4;font:15px "Segoe UI",sans-serif;display:grid;place-items:center;min-height:100vh}
+main{width:min(456px,88vw);text-align:center;padding:16px 0}
+.stage{height:clamp(146px,40vh,300px);position:relative;display:grid;place-items:center;perspective:800px}
+.wave{position:absolute;width:100%;display:flex;justify-content:space-between;align-items:center;mask-image:linear-gradient(90deg,transparent,#000 23% 77%,transparent)}
+.wave i{width:1%;border-radius:6px;background:#bcfa56;opacity:.63;box-shadow:0 0 14px #baff4644}
+.busy .wave i{animation:bounce .52s ease-in-out infinite alternate}
+@keyframes bounce{to{scale:1 .28}}
+.stage:after{content:"";position:absolute;bottom:0;width:55%;height:10%;background:#000b;filter:blur(9px);border-radius:50%}
+.disc{height:87%;aspect-ratio:1;transform:rotateX(var(--x,21deg)) rotateY(var(--y,-24deg));transition:transform .25s ease-out;transform-style:preserve-3d}
+.face,.disc:before{position:absolute;inset:0;border-radius:50%}
+.disc:before{content:"";background:linear-gradient(100deg,#000,#444 20%,#090909 58%,#555);transform:translateZ(-10px);box-shadow:0 4px 3px black}
+.face{border:2px solid #676a69;box-shadow:inset 0 0 0 4px #111,inset 0 1px 5px 5px #fff4,0 0 24px #dfff851c;display:grid;place-items:center;background:
+radial-gradient(circle,transparent 39%,#0009 40%,transparent 42% 48%,#0008 49%,transparent 50% 59%,#0009 60%,transparent 61%),
+repeating-radial-gradient(circle,#0008 0 1px,#ffffff16 1.3px,transparent 2.6px),
+conic-gradient(from 12deg,#08090a,#48494c 13%,#afb3b0 16%,#23242a 22%,#08090a 29%,#333 40%,#08090a 50%,#444 62%,#a7aaab 66%,#23242a 72%,#08090a 80%,#343439 92%,#08090a)}
+.label{width:40%;aspect-ratio:1;border-radius:50%;background:linear-gradient(145deg,#eeffa4,#a2ec26 78%);box-shadow:0 0 0 3px #111, inset 0 2px 4px #fff9;position:relative;animation:spin 3s linear infinite paused}
+.label:before{content:"";position:absolute;inset:9%;border:1px solid #24340070;border-radius:50%}
+.label:after{content:"";position:absolute;inset:44%;background:#121314;border-radius:50%;box-shadow:0 1px 1px white,inset 0 2px 2px #000}
+.label svg{width:36%;margin-top:15%;stroke:#111;stroke-width:4;stroke-linecap:round}
+.busy .label{animation-play-state:running}
+@keyframes spin{to{rotate:360deg}}
+h1{font-size:clamp(38px,8vh,54px);letter-spacing:-3px;margin:8px 0 26px;line-height:1.1;font-weight:800;text-shadow:0 3px #000}
+span{color:#bbfa50}
+.field,button{display:flex;align-items:center;gap:12px;height:57px;width:100%;border-radius:17px}
+.field{background:#0b0c0e;border:1px solid #393c40;box-shadow:inset 0 4px 9px #0009,0 1px #ffffff14;padding:0 18px;color:#969b9f}
+.field:focus-within{border-color:#a2c56e}
+input,button{font:inherit;border:none}
+input{background:transparent;color:white;min-width:0;flex:1;outline:none}
+input::placeholder{color:#97999f}
+button{margin-top:15px;justify-content:center;background:linear-gradient(#d4ff80,#a4ec33);box-shadow:inset 0 2px #edffbf,0 5px #60951a,0 9px 18px #0009;color:#162008;font-weight:700;font-size:17px;cursor:pointer}
+button:hover{filter:brightness(1.07)}
+button:active,button:disabled{translate:0 4px;box-shadow:0 1px #578b15}
+button:disabled{cursor:wait}
+.track{margin:23px 0 12px;height:4px;border-radius:4px;overflow:hidden}
+.busy .track{background:#393c40}
+#bar{height:100%;width:0;background:#bbfa50;transition:width .25s}
+output{display:block;color:#acb0b6;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:550px){.stage{height:32vh}h1{margin:4px 0 15px}}
+</style>
+<main>
+  <div class="stage" aria-hidden="true">
+    <div class="wave"></div>
+    <div class="disc"><div class="face"><div class="label">
+      <svg viewBox="0 0 40 30"><path d="M4 13v5m8-11v16M20 3v24m8-18v12m8-9v6"/></svg>
+    </div></div></div>
+  </div>
+  <h1>MP3<span>Down</span></h1>
+  <form>
+    <label class="field">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14l4-4M8 10l-4 4a4.24 4.24 0 006 6l4-4M16 14l4-4a4.24 4.24 0 00-6-6l-4 4"/></svg>
+      <input aria-label="Enlace de YouTube" placeholder="Pega el enlace de YouTube aquí" required autofocus spellcheck="false">
+    </label>
+    <button disabled>
+      <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+      Descargar MP3
+    </button>
+  </form>
+  <div class="track"><div id="bar"></div></div>
+  <output aria-live="polite">Elige la carpeta al pulsar Descargar MP3</output>
+</main>
+<script>
+const $ = selector => document.querySelector(selector)
+const disc = $('.disc'), input = $('input'), button = $('button'), message = $('output')
+for(let i=0;i<63;i++){
+  const line=document.createElement('i')
+  line.style.height=(8+Math.sin(i*3.81)**2*(30+64*Math.cos(i*.41)**2))+'px'
+  line.style.animationDelay=-i*.17+'s'
+  $('.wave').append(line)
+}
+onpointermove=e=>{
+  disc.style.setProperty('--x', (32-24*e.clientY/innerHeight)+'deg')
+  disc.style.setProperty('--y', (-36+32*e.clientX/innerWidth)+'deg')
+}
+function preparing(){
+  document.body.classList.add('busy')
+  message.textContent='Preparando descarga…'
+}
+function progress(n,speed,eta){
+  $('#bar').style.width=Math.max(0,n)+'%'
+  if(n===100){
+    message.textContent='Convirtiendo a MP3…'
+    return
+  }
+  const parts=['Descargando']
+  if(n>=0)parts.push(`${n}%`)
+  if(speed>0)parts.push(speed>=1e6?`${(speed/1e6).toFixed(2)} MB/s`:`${(speed/1000).toFixed(1)} KB/s`)
+  if(eta>0)parts.push(`Faltan ${Math.floor(eta/60)}:${String(eta%60).padStart(2,'0')}`)
+  message.textContent=parts.join(' · ')
+}
+window.addEventListener('pywebviewready',()=>button.disabled=false)
+$('form').onsubmit=async e=>{
+  e.preventDefault()
+  if(button.disabled)return
+  button.disabled=input.readOnly=true
+  message.title=''
+  message.textContent='Elige una carpeta…'
+  try{
+    const result=await pywebview.api.download(input.value)
+    if(result.cancelled)message.textContent='Descarga cancelada'
+    else if(result.error)message.textContent=result.error
+    else{
+      message.textContent=`Guardado · ${result.file}`
+      message.title=result.folder
+      input.value=''
+    }
+  }catch{
+    message.textContent='No se pudo procesar el video. Intenta con otro enlace.'
+  }finally{
+    document.body.classList.remove('busy')
+    button.disabled=input.readOnly=false
+    $('#bar').style.width='0'
+    input.focus()
+  }
+}
+</script>
+</html>
